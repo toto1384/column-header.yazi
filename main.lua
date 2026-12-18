@@ -65,14 +65,15 @@ local function columns(area)
 end
 
 -- Width of everything Entity draws before the file name (padding, icon, and any
--- user-added children such as line numbers), measured on a real file.
+-- user-added children such as line numbers), measured on a real file. In search
+-- views "prefix" (the file's folder) is part of the name, so stop there too.
 local function name_offset(file)
 	if not file then
 		return 3
 	end
 	local e, w = Entity:new(file), 0
 	for _, c in ipairs(Entity._children) do
-		if c[1] == "highlights" then
+		if c[1] == "prefix" or c[1] == "highlights" then
 			break
 		end
 		local fn = type(c[1]) == "string" and e[c[1]] or c[1]
@@ -105,7 +106,10 @@ local function header_redraw(self)
 	local out = { ui.Line(right):area(self._area):align(ui.Align.RIGHT) }
 
 	local cwd_area = parent.w >= 12 and parent or self._area
-	out[#out + 1] = ui.Line(ya.readable_path(tostring(self._current.cwd)) .. self:flags())
+	-- Search views (`s`, or other search plugins) have a virtual URL; show the folder searched.
+	local cwd = self._current.cwd
+	cwd = cwd.spec.is_view and cwd.physical or cwd
+	out[#out + 1] = ui.Line(ya.readable_path(tostring(cwd)) .. self:flags())
 		:area(cwd_area)
 		:style(th.mgr.cwd)
 	if cwd_area == self._area or cur.w < 40 then
